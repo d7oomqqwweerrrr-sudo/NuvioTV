@@ -10,6 +10,8 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: |
+          M='maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }'
+          find . -name '*.gradle*' -type f -exec sed -i "s#mavenCentral()#$M#g" {} +
           chmod +x gradlew
           ./gradlew :app:assembleFullDebug > log.txt 2>&1 || {
             msg=$(grep -E -A6 "What went wrong|^e: |error:" log.txt | head -30)
