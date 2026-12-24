@@ -5,12 +5,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - run: chmod +x gradlew && ./gradlew :app:assembleFullDebug
+      - run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleFullDebug > log.txt 2>&1 || {
+            msg=$(grep -E -A6 "What went wrong|^e: |error:" log.txt | head -30)
+            echo "::error::${msg//$'\n'/%0A}"
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: Roi-apk
