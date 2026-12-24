@@ -1,5 +1,7 @@
 name: Build Roi
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,13 +14,18 @@ jobs:
       - run: |
           M='maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }'
           find . -name '*.gradle*' -type f -exec sed -i "s#mavenCentral()#$M#g" {} +
+          keytool -genkeypair -keystore nuviotv.jks -alias roi -keyalg RSA -validity 10000 -storepass roi12345 -keypass roi12345 -dname CN=Roi
+          printf '\nNUVIO_RELEASE_STORE_FILE=%s\nNUVIO_RELEASE_KEY_ALIAS=roi\nNUVIO_RELEASE_STORE_PASSWORD=roi12345\nNUVIO_RELEASE_KEY_PASSWORD=roi12345\n' "$PWD/nuviotv.jks" >> local.properties
           chmod +x gradlew
           ./gradlew :app:assembleFullDebug > log.txt 2>&1 || {
             msg=$(grep -E -A6 "What went wrong|^e: |error:" log.txt | head -30)
             echo "::error::${msg//$'\n'/%0A}"
             exit 1
           }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Roi-apk
-          path: app/build/outputs/apk/full/debug/*.apk
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd app/build/outputs/apk/full/debug
+          f=$(ls *universal*.apk *armeabi-v7a*.apk *.apk 2>/dev/null | head -1)
+          cp "$f" Roi.apk
+          gh release create roi-$GITHUB_RUN_NUMBER Roi.apk --repo $GITHUB_REPOSITORY --title Roi --notes "Modified from NuvioTV (GPL-3.0)" --latest
