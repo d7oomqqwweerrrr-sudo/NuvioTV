@@ -1,0 +1,12 @@
+name: Peek
+on:
+  push:
+    paths: [.github/workflows/peek.yml]
+jobs:
+  peek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          out=$(grep -rnE 'AppTheme\.(WHITE|VIOLET|Default)|VIOLET *[,(]|val (Violet|White)\b' app/src/main/java | sed 's#app/src/main/java/com/nuvio/tv/##' | head -40 || true)
+          echo "::error::${out//$'\n'/%0A}"
