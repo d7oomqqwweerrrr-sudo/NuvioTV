@@ -11,27 +11,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
       - run: |
-          M='maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }'
-          find . -name '*.gradle*' -type f -exec sed -i "s#mavenCentral()#$M#g" {} +
-          find app/src -path '*/res/values*' -name '*.xml' -exec sed -i -E 's#(<string name="app_name"[^>]*>)[^<]*#\1Roi💜#' {} +
-          sed -i -E 's#(resValue\("string", *"app_name", *")[^"]*#\1Roi💜#g' app/build.gradle.kts
-          find app/src -name AndroidManifest.xml -exec sed -i 's#android:label="Nuvio[^"]*"#android:label="Roi💜"#g' {} +
-          files=$(find app/src/main \( -name '*ThemeDataStore.kt' -o -name 'MainActivity.kt' -o -name 'Theme.kt' -o -name '*ThemeSettingsViewModel.kt' \))
-          sed -i '/->/!s/AppTheme\.WHITE\b/AppTheme.VIOLET/g' $files
-          grep -q 'AppTheme\.VIOLET' $files || { echo "::error::theme default not found"; exit 1; }
-          keytool -genkeypair -keystore nuviotv.jks -alias roi -keyalg RSA -validity 10000 -storepass roi12345 -keypass roi12345 -dname CN=Roi
-          printf '\nNUVIO_RELEASE_STORE_FILE=%s\nNUVIO_RELEASE_KEY_ALIAS=roi\nNUVIO_RELEASE_STORE_PASSWORD=roi12345\nNUVIO_RELEASE_KEY_PASSWORD=roi12345\n' "$PWD/nuviotv.jks" >> local.properties
-          chmod +x gradlew
-          ./gradlew :app:assembleFullDebug > log.txt 2>&1 || {
-            msg=$(grep -E -A6 "What went wrong|^e: |error:" log.txt | head -30)
-            echo "::error::${msg//$'\n'/%0A}"
-            exit 1
-          }
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cd app/build/outputs/apk/full/debug
-          f=$(ls *universal*.apk 2>/dev/null || ls *v7a*.apk)
-          cp "$f" Roi.apk
-          gh release create roi-$GITHUB_RUN_NUMBER Roi.apk --repo $GITHUB_REPOSITORY --title Roi --notes "Modified from NuvioTV (GPL-3.0)" --latest
+          v=$(grep -rhoP 'AppTheme\.VIOLET\s*->\s*\K[A-Za-z0-9_.]+' app/src/main/java/com/nuvio/tv/ui/theme | head -1)
+          [ -n "$v" ] || { echo "::error::violet not found: $(grep -rn 'VIOLET' app/src/main/java | head -15 | sed 's#app/src/main/java/com/nuvio/tv/##' | tr '\n' ';')"; exit 1; }
+          sed -i -E "s#AppTheme\.WHITE( *)-> *[A-Za-z0-9_.]+#AppTheme.WHITE\1-> $v#g" $(grep -rlE 'AppTheme\.
