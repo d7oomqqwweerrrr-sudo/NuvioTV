@@ -1410,7 +1410,7 @@ open class MainActivity : ComponentActivity() {
                             startupLoadingState.complete = true
                         }
                     }
-                    val showSplash = shouldShowStartupSplash(
+                    val showSplash = false && shouldShowStartupSplash(
                         enabled = startupSplashEnabled,
                         complete = startupLoadingState.complete,
                         destination = startupDestination
