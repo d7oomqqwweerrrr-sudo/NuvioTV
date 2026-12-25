@@ -3,25 +3,16 @@ on: workflow_dispatch
 permissions:
   contents: write
 jobs:
-  style:
+  fix:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: |
-          T=app/src/main/java/com/nuvio/tv/ui/theme/ThemeColors.kt
-          sed -i '/val Violet = ThemeColorPalette(/,/^ *)$/{
-          s/secondary = .*/secondary = Color(0xFF8E52C4),/
-          s/secondaryVariant = .*/secondaryVariant = Color(0xFF6E399F),/
-          s/focusRing = .*/focusRing = Color(0xFFA975DB),/
-          s/focusBackground = .*/focusBackground = Color(0xFF241733),/
-          s/background = .*/background = Color(0xFF0A0A0D),/
-          s/backgroundElevated = .*/backgroundElevated = Color(0xFF111116),/
-          s/backgroundCard = .*/backgroundCard = Color(0xFF16161D)/
-          }' $T
-          grep -q '0xFF8E52C4' $T || { echo "::error::colors not changed"; exit 1; }
-          curl -fsSL -o /tmp/cairo.ttf 'https://github.com/google/fonts/raw/main/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf'
-          for n in dm_sans inter opensans; do cp /tmp/cairo.ttf app/src/main/res/font/${n}_variable.ttf; done
+          f=app/src/main/java/com/nuvio/tv/MainActivity.kt
+          grep -q 'showSplash = false' $f || sed -i 's/val showSplash = shouldShowStartupSplash(/val showSplash = false \&\& shouldShowStartupSplash(/' $f
+          grep -q 'showSplash = false' $f || { echo "::error::not changed"; exit 1; }
+          u=$(grep -rnE 'StartupSplashScreen\(|LaunchAnimation(Player)?\(' app/src/main/java | sed 's#app/src/main/java/com/nuvio/tv/##' || true)
+          echo "::notice title=USES::${u//$'\n'/%0A}"
           git config user.name roi
           git config user.email roi@users.noreply.github.com
-          git commit -am "Roi colors and Cairo font"
-          git push
+          git diff --quiet || { git commit -am "Disable animated splash"; git push; }
