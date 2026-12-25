@@ -1,13 +1,27 @@
 name: Find
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
-  find:
+  style:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: |
-          cd app/src/main
-          a=$(sed -n '/val Violet = ThemeColorPalette(/,/^ *)/p' java/com/nuvio/tv/ui/theme/ThemeColors.kt || true)
-          b=$( { ls res/font; grep -nE 'FontFamily|R\.font|Background *=' java/com/nuvio/tv/ui/theme/Type.kt java/com/nuvio/tv/ui/theme/Color.kt | head -30; } || true )
-          echo "::notice title=A::${a//$'\n'/%0A}"
-          echo "::notice title=B::${b//$'\n'/%0A}"
+          T=app/src/main/java/com/nuvio/tv/ui/theme/ThemeColors.kt
+          sed -i '/val Violet = ThemeColorPalette(/,/^ *)$/{
+          s/secondary = .*/secondary = Color(0xFF8E52C4),/
+          s/secondaryVariant = .*/secondaryVariant = Color(0xFF6E399F),/
+          s/focusRing = .*/focusRing = Color(0xFFA975DB),/
+          s/focusBackground = .*/focusBackground = Color(0xFF241733),/
+          s/background = .*/background = Color(0xFF0A0A0D),/
+          s/backgroundElevated = .*/backgroundElevated = Color(0xFF111116),/
+          s/backgroundCard = .*/backgroundCard = Color(0xFF16161D)/
+          }' $T
+          grep -q '0xFF8E52C4' $T || { echo "::error::colors not changed"; exit 1; }
+          curl -fsSL -o /tmp/cairo.ttf 'https://github.com/google/fonts/raw/main/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf'
+          for n in dm_sans inter opensans; do cp /tmp/cairo.ttf app/src/main/res/font/${n}_variable.ttf; done
+          git config user.name roi
+          git config user.email roi@users.noreply.github.com
+          git commit -am "Roi colors and Cairo font"
+          git push
