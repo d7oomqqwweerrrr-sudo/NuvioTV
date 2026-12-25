@@ -17,6 +17,9 @@ jobs:
           find app/src -path '*/res/values*' -name '*.xml' -exec sed -i -E 's#(<string name="app_name"[^>]*>)[^<]*#\1Roi💜#' {} +
           sed -i -E 's#(resValue\("string", *"app_name", *")[^"]*#\1Roi💜#g' app/build.gradle.kts
           find app/src -name AndroidManifest.xml -exec sed -i 's#android:label="Nuvio[^"]*"#android:label="Roi💜"#g' {} +
+          files=$(find app/src/main \( -name '*ThemeDataStore.kt' -o -name 'MainActivity.kt' -o -name 'Theme.kt' -o -name '*ThemeSettingsViewModel.kt' \))
+          sed -i '/->/!s/AppTheme\.WHITE\b/AppTheme.VIOLET/g' $files
+          grep -q 'AppTheme\.VIOLET' $files || { echo "::error::theme default not found"; exit 1; }
           keytool -genkeypair -keystore nuviotv.jks -alias roi -keyalg RSA -validity 10000 -storepass roi12345 -keypass roi12345 -dname CN=Roi
           printf '\nNUVIO_RELEASE_STORE_FILE=%s\nNUVIO_RELEASE_KEY_ALIAS=roi\nNUVIO_RELEASE_STORE_PASSWORD=roi12345\nNUVIO_RELEASE_KEY_PASSWORD=roi12345\n' "$PWD/nuviotv.jks" >> local.properties
           chmod +x gradlew
@@ -29,7 +32,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd app/build/outputs/apk/full/debug
-          ls *.apk
           f=$(ls *universal*.apk 2>/dev/null || ls *v7a*.apk)
           cp "$f" Roi.apk
           gh release create roi-$GITHUB_RUN_NUMBER Roi.apk --repo $GITHUB_REPOSITORY --title Roi --notes "Modified from NuvioTV (GPL-3.0)" --latest
