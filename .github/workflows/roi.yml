@@ -11,10 +11,21 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - env:
+          KEY: ${{ secrets.MDBLIST_KEY }}
+          TKEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::MDBLIST_KEY missing"; exit 1; }
+          [ -n "$TKEY" ] || { echo "::error::TMDB_API_KEY missing"; exit 1; }
+          D=app/src/main/java/com/nuvio/tv/data/local
+          sed -i -e 's/enabled = prefs\[enabledKey\] ?: false/enabled = true/' -e 's/language = prefs\[languageKey\] ?: "en"/language = "ar"/' -e 's/prefs\[modernHomeEnabledKey\] ?: false/true/' $D/TmdbSettingsDataStore.kt
+          sed -i 's/enabled = prefs\[enabledKey\] ?: false/enabled = true/' $D/MDBListSettingsDataStore.kt
+          sed -i -E "s#^( *apiKey = )prefs\[.*#\1\"$KEY\",#" $D/MDBListSettingsDataStore.kt
+          grep -q 'language = "ar"' $D/TmdbSettingsDataStore.kt || { echo "::error::arabic not set"; exit 1; }
+          grep -qF "apiKey = \"$KEY\"" $D/MDBListSettingsDataStore.kt || { echo "::error::mdblist key not set"; exit 1; }
+          sed -i 's/AppTheme\.WHITE -> White/AppTheme.WHITE -> Violet/' app/src/main/java/com/nuvio/tv/ui/theme/ThemeColors.kt
+          echo "TMDB_API_KEY=$TKEY" >> local.properties
       - run: |
-          T=app/src/main/java/com/nuvio/tv/ui/theme/ThemeColors.kt
-          sed -i 's/AppTheme\.WHITE -> White/AppTheme.WHITE -> Violet/' $T
-          grep -q 'AppTheme.WHITE -> Violet' $T || { echo "::error::color line not changed"; exit 1; }
           M='maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }'
           find . -name '*.gradle*' -type f -exec sed -i "s#mavenCentral()#$M#g" {} +
           find app/src -path '*/res/values*' -name '*.xml' -exec sed -i -E 's#(<string name="app_name"[^>]*>)[^<]*#\1Roi💜#' {} +
