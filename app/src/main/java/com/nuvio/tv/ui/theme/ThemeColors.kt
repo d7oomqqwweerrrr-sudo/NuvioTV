@@ -46,13 +46,13 @@ object ThemeColors {
     )
 
     val Violet = ThemeColorPalette(
-        secondary = NuvioPrimitives.violet500,
-        secondaryVariant = NuvioPrimitives.violet700,
-        focusRing = NuvioPrimitives.violet300,
-        focusBackground = Color(0xFF2D1A3D),
-        background = Color(0xFF0D0D0F),
-        backgroundElevated = Color(0xFF1A1A1E),
-        backgroundCard = Color(0xFF1F1A24)
+        secondary = Color(0xFF8E52C4),
+        secondaryVariant = Color(0xFF6E399F),
+        focusRing = Color(0xFFA975DB),
+        focusBackground = Color(0xFF241733),
+        background = Color(0xFF0A0A0D),
+        backgroundElevated = Color(0xFF111116),
+        backgroundCard = Color(0xFF16161D)
     )
 
     val Emerald = ThemeColorPalette(
