@@ -1,0 +1,33 @@
+name: Logo
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  logo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q pillow
+          cat > /tmp/l.py <<'EOF'
+          import glob, os
+          from PIL import Image, ImageDraw, ImageFont
+          F='/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
+          for p in glob.glob('app/src/main/res/drawable*/*'):
+              b=os.path.basename(p)
+              if not b.startswith(('app_logo_','ic_splash_logo','tv_banner','nuvio_text','ic_launcher')) or b.endswith('.xml'):
+                  continue
+              w,h=Image.open(p).size
+              solid=b.startswith(('tv_banner','ic_launcher'))
+              im=Image.new('RGBA',(w,h),(238,232,250,255) if solid else (0,0,0,0))
+              d=ImageDraw.Draw(im)
+              x0,y0,x1,y1=d.textbbox((0,0),'Roi',font=ImageFont.truetype(F,100))
+              s=int(100*min(w*0.75/(x1-x0),h*0.75/(y1-y0)))
+              d.text((w/2,h/2),'Roi',font=ImageFont.truetype(F,s),anchor='mm',fill=(112,82,168,255) if solid else (183,156,255,255))
+              im.save(p)
+          EOF
+          python3 /tmp/l.py
+          git config user.name roi
+          git config user.email roi@users.noreply.github.com
+          git commit -am "Roi logos"
+          git push
