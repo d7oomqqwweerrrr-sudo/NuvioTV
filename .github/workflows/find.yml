@@ -6,7 +6,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          a=$( { ls app/src/main/res; ls app/src/main/res/raw app/src/main/assets; grep -rliE 'splash|intro.?anim|nuviologo' app/src/main/java | grep -viE 'skip|introdb' | sed 's#app/src/main/java/com/nuvio/tv/##' | head -20; } 2>&1 || true )
-          b=$( { grep -rnE 'R\.(raw|drawable)\.[a-z_]*(splash|logo|intro|nuvio)|Splash[A-Za-z]*\(|\.(mp4|json|lottie)"' app/src/main/java | sed 's#app/src/main/java/com/nuvio/tv/##' | head -30; } || true )
+          cd app/src/main
+          a=$(sed -n '/val Violet = ThemeColorPalette(/,/^ *)/p' java/com/nuvio/tv/ui/theme/ThemeColors.kt || true)
+          b=$( { ls res/font; grep -nE 'FontFamily|R\.font|Background *=' java/com/nuvio/tv/ui/theme/Type.kt java/com/nuvio/tv/ui/theme/Color.kt | head -30; } || true )
           echo "::notice title=A::${a//$'\n'/%0A}"
           echo "::notice title=B::${b//$'\n'/%0A}"
