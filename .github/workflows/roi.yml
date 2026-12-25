@@ -1,18 +1,11 @@
 name: Build Roi
 on: workflow_dispatch
-permissions:
-  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
       - run: |
-          v=$(grep -rhoP 'AppTheme\.VIOLET\s*->\s*\K[A-Za-z0-9_.]+' app/src/main/java/com/nuvio/tv/ui/theme | head -1)
-          [ -n "$v" ] || { echo "::error::violet not found: $(grep -rn 'VIOLET' app/src/main/java | head -15 | sed 's#app/src/main/java/com/nuvio/tv/##' | tr '\n' ';')"; exit 1; }
-          sed -i -E "s#AppTheme\.WHITE( *)-> *[A-Za-z0-9_.]+#AppTheme.WHITE\1-> $v#g" $(grep -rlE 'AppTheme\.
+          cd app/src/main/java/com/nuvio/tv
+          out=$( { ls ui/theme; grep -rnE 'AppTheme\.(WHITE|VIOLET|Default)|(VIOLET|Violet) *(->|=)' . | head -25; } 2>&1 || true )
+          echo "::notice::${out//$'\n'/%0A}"
