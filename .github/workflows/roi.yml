@@ -1,11 +1,37 @@
 name: Build Roi
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
       - run: |
-          cd app/src/main/java/com/nuvio/tv
-          out=$( { ls ui/theme; grep -rnE 'AppTheme\.(WHITE|VIOLET|Default)|(VIOLET|Violet) *(->|=)' . | head -25; } 2>&1 || true )
-          echo "::notice::${out//$'\n'/%0A}"
+          T=app/src/main/java/com/nuvio/tv/ui/theme/ThemeColors.kt
+          sed -i 's/AppTheme\.WHITE -> White/AppTheme.WHITE -> Violet/' $T
+          grep -q 'AppTheme.WHITE -> Violet' $T || { echo "::error::color line not changed"; exit 1; }
+          M='maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }'
+          find . -name '*.gradle*' -type f -exec sed -i "s#mavenCentral()#$M#g" {} +
+          find app/src -path '*/res/values*' -name '*.xml' -exec sed -i -E 's#(<string name="app_name"[^>]*>)[^<]*#\1Roi💜#' {} +
+          sed -i -E 's#(resValue\("string", *"app_name", *")[^"]*#\1Roi💜#g' app/build.gradle.kts
+          find app/src -name AndroidManifest.xml -exec sed -i 's#android:label="Nuvio[^"]*"#android:label="Roi💜"#g' {} +
+          keytool -genkeypair -keystore nuviotv.jks -alias roi -keyalg RSA -validity 10000 -storepass roi12345 -keypass roi12345 -dname CN=Roi
+          printf '\nNUVIO_RELEASE_STORE_FILE=%s\nNUVIO_RELEASE_KEY_ALIAS=roi\nNUVIO_RELEASE_STORE_PASSWORD=roi12345\nNUVIO_RELEASE_KEY_PASSWORD=roi12345\n' "$PWD/nuviotv.jks" >> local.properties
+          chmod +x gradlew
+          ./gradlew :app:assembleFullDebug > log.txt 2>&1 || {
+            msg=$(grep -E -A6 "What went wrong|^e: |error:" log.txt | head -30)
+            echo "::error::${msg//$'\n'/%0A}"
+            exit 1
+          }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd app/build/outputs/apk/full/debug
+          f=$(ls *v7a*.apk)
+          cp "$f" Roi.apk
+          gh release create roi-$GITHUB_RUN_NUMBER Roi.apk --repo $GITHUB_REPOSITORY --title Roi --notes "Modified from NuvioTV (GPL-3.0)" --latest
