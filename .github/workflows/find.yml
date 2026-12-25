@@ -1,0 +1,13 @@
+name: Find
+on: workflow_dispatch
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd app/src/main/java/com/nuvio/tv
+          a=$(grep -rnE -A14 'data class (Tmdb|MDBList|MdbList)Settings\(' . | head -40 || true)
+          b=$( { grep -rnE 'INTEGRATION|Integration(s)?(Settings)?(Content|Screen|Category)' ui/screens/settings | head -20; grep -rnE '(enabled|language).*\?:' data/local/*Tmdb* data/local/*MDBList* data/local/*MdbList* | head -12; } 2>/dev/null || true )
+          echo "::notice title=A::${a//$'\n'/%0A}"
+          echo "::notice title=B::${b//$'\n'/%0A}"
