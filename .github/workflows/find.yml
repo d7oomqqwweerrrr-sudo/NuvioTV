@@ -9,9 +9,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           f=app/src/main/java/com/nuvio/tv/MainActivity.kt
-          sed -i 's/val intro = launchAnimation?.takeIf {.*}/val intro = launchAnimation?.takeIf { false }/' $f
-          grep -qF 'takeIf { false }' $f || { echo "::error::not changed"; exit 1; }
+          sed -i 's/val showSplash = false \&\& shouldShowStartupSplash(/val showSplash = shouldShowStartupSplash(/' $f
+          grep -q 'val showSplash = shouldShowStartupSplash(' $f || { echo "::error::not changed"; exit 1; }
           git config user.name roi
           git config user.email roi@users.noreply.github.com
-          git commit -am "Disable launch animation"
+          git commit -am "Restore static splash"
           git push
