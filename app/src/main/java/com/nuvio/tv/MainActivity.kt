@@ -478,7 +478,7 @@ open class MainActivity : ComponentActivity() {
             val activeProfileId by profileManager.activeProfileId.collectAsState()
             val startupSplashEnabled by profileManager.startupSplashEnabled.collectAsState()
             val motionScale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
-            val intro = launchAnimation?.takeIf { startupSplashEnabled && motionScale?.scaleFactor != 0f }
+            val intro = launchAnimation?.takeIf { false }
             LaunchedEffect(intro) {
                 if (intro == null) launchAnimation?.playing = false
             }
