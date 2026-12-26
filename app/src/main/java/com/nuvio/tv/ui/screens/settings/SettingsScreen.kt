@@ -218,7 +218,7 @@ fun SettingsScreen(
             isWatchPartyAvailable = isWatchPartyAvailable
         )
     }
-    val visibleSections = visibleCategories.map { category -> settingsSectionSpec(category) }
+    val visibleSections = visibleCategories.map { category -> settingsSectionSpec(category) }.filter { it.category.name !in setOf("APPEARANCE", "LAYOUT") }
 
     val isRtl = isRtlLayout()
     val isHorizonStyle = NuvioTheme.settingsUiStyle == SettingsUiStyle.HORIZON
