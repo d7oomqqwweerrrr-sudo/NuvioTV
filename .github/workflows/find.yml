@@ -1,11 +1,17 @@
 name: Find
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
-  find:
+  fix:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: |
           f=app/src/main/java/com/nuvio/tv/MainActivity.kt
-          a=$(grep -nE 'intro\b|[Ii]ntro[A-Z][A-Za-z]*|LaunchAnimation|StartupSplashOverlay|showSplash' $f | head -50 || true)
-          echo "::notice title=A::${a//$'\n'/%0A}"
+          sed -i 's/val intro = launchAnimation?.takeIf {.*}/val intro = launchAnimation?.takeIf { false }/' $f
+          grep -qF 'takeIf { false }' $f || { echo "::error::not changed"; exit 1; }
+          git config user.name roi
+          git config user.email roi@users.noreply.github.com
+          git commit -am "Disable launch animation"
+          git push
