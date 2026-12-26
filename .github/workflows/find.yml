@@ -1,18 +1,11 @@
 name: Find
 on: workflow_dispatch
-permissions:
-  contents: write
 jobs:
-  fix:
+  find:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: |
           f=app/src/main/java/com/nuvio/tv/MainActivity.kt
-          grep -q 'showSplash = false' $f || sed -i 's/val showSplash = shouldShowStartupSplash(/val showSplash = false \&\& shouldShowStartupSplash(/' $f
-          grep -q 'showSplash = false' $f || { echo "::error::not changed"; exit 1; }
-          u=$(grep -rnE 'StartupSplashScreen\(|LaunchAnimation(Player)?\(' app/src/main/java | sed 's#app/src/main/java/com/nuvio/tv/##' || true)
-          echo "::notice title=USES::${u//$'\n'/%0A}"
-          git config user.name roi
-          git config user.email roi@users.noreply.github.com
-          git diff --quiet || { git commit -am "Disable animated splash"; git push; }
+          a=$(grep -nE 'intro\b|[Ii]ntro[A-Z][A-Za-z]*|LaunchAnimation|StartupSplashOverlay|showSplash' $f | head -50 || true)
+          echo "::notice title=A::${a//$'\n'/%0A}"
