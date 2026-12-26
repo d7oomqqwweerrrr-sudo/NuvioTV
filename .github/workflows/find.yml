@@ -8,10 +8,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          f=app/src/main/java/com/nuvio/tv/MainActivity.kt
-          sed -i 's/val showSplash = false \&\& shouldShowStartupSplash(/val showSplash = shouldShowStartupSplash(/' $f
-          grep -q 'val showSplash = shouldShowStartupSplash(' $f || { echo "::error::not changed"; exit 1; }
+          f=app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsScreen.kt
+          sed -i 's/settingsSectionSpec(category) }$/settingsSectionSpec(category) }.filter { it.category.name !in setOf("APPEARANCE", "LAYOUT") }/' $f
+          grep -qF '"APPEARANCE", "LAYOUT"' $f || { echo "::error::not changed"; exit 1; }
           git config user.name roi
           git config user.email roi@users.noreply.github.com
-          git commit -am "Restore static splash"
+          git commit -am "Hide appearance and layout"
           git push
